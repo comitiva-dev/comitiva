@@ -186,7 +186,27 @@ Proof that a download is what the repository built:
 - [ ] A `/security` page on comitiva.dev: verifying a download, what each OS shows, and what the
       app does with keys and files (sourced from SPEC and the ADRs).
 
-## Next: Phase 9 — Web and hub execution
+## Next: Phase 8c — Agents asking agents
+
+Moved up from Phase 11, for Personal agents only. Design in ADR 0021 (accepted, not started).
+Done when an agent asks another agent and uses its answer, and the asked agent's approval shows up
+in the caller's conversation.
+
+Steps, each with its tests (contract → runner → main → renderer):
+
+1. Runner: the CLI harness idle timer pauses while a tool call from that run is open. This also
+   covers approvals that wait more than 10 minutes today; reproduce it with a test first.
+2. Contract: the fields, the event and the request in ADR 0021; schemas regenerated.
+3. Runner: the roster in the system prompt, `agents__ask` in the tool catalog, waiting for
+   `run.agent_result`, the call timeout. API and CLI paths.
+4. Main: the migration, linked conversations, parent and child runs in `RunEngine` (limits, the
+   stricter policy, cancel, delete, quit), the approval shown in both conversations.
+5. Renderer: description and list in the agent form, the `@Agent` call block with its link, the
+   mark on linked conversations, `@` completion in the composer, usage of asked agents. en and
+   pt-BR.
+6. e2e for the exit criterion with an API caller and with a fake CLI harness; then the site.
+
+## Then: Phase 9 — Web and hub execution
 
 The same UI served by the hub (`apps/web` with a fetch/cookie `HubTransport`), API connections and
 `http` MCP servers run by the hub, team keys, and a desktop registered as the workspace runner.
@@ -194,7 +214,7 @@ Done when a user without the desktop talks to a team API agent.
 
 ### Plan (proposed, not started)
 
-Decided (to be written down as ADR 0021; 0020 went to guidelines):
+Decided (to be written down as ADR 0022; 0020 went to guidelines, 0021 to agents asking agents):
 
 - The hub runs API turns with a **Node executor** built on `@comitiva/runner`, shipped in the
   hub's image as an `executor` role. It claims runs and publishes them through the same run
@@ -232,7 +252,7 @@ Design:
 
 Steps, each with its tests (contract → runner → main → renderer):
 
-1. ADR 0021; SPEC, `design.md`, ADR 0017 and the hub's CLAUDE.md updated.
+1. ADR 0022; SPEC, `design.md`, ADR 0017 and the hub's CLAUDE.md updated.
 2. Contract 0.4.0: `TeamConnection` and its inputs, `SharedAgent.teamConnectionId`,
    `secretRef: 'team'`, `on: 'hub'`, `HubRunner.kind`, the executor claim payloads,
    `usage.executedBy`, workspace guidelines and `SharedAgent.guidelineIds`, new events. Tagged.

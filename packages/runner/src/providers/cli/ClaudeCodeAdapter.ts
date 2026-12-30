@@ -1,12 +1,11 @@
 import { AppError } from '@comitiva/contract';
-import { CliHarnessAdapter, type TurnSpec } from './CliHarnessAdapter.js';
+import { CliHarnessAdapter, MCP_CALL_TIMEOUT_MS, type TurnSpec } from './CliHarnessAdapter.js';
 import { ClaudeCodeParser } from './parsers/claudeCode.js';
 import type { HarnessParser, ParserOptions } from './parsers/types.js';
 import { runCommand } from './process.js';
 
 /** Built-in tools kept when the agent has the filesystem server: nothing that touches files. */
 export const NATIVE_TOOLS_WITH_FILESYSTEM = 'WebSearch,WebFetch';
-export const MCP_CALL_TIMEOUT_MS = 30 * 60_000;
 
 /**
  * Claude Code in print mode with streaming JSON. Auto-accept

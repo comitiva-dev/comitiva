@@ -54,6 +54,9 @@ export class Run {
   private readonly gate: PermissionGate;
   private catalog = ToolCatalog.empty();
   private handles: ServerHandle[] = [];
+  /** Calls the harness is waiting for; it can make several at once. */
+  private harnessCalls = 0;
+  private harnessCallListener: ((open: boolean) => void) | undefined;
   private readonly approvals = new Map<string, (d: ApprovalDecision) => void>();
 
   constructor(
@@ -173,7 +176,7 @@ export class Run {
    * the tool_use block, then the usual tool_call / tool_result. The id is the
    * harness's tool-use id when the proxy got one, else a new one.
    */
-  callFromHarness(name: string, input: unknown, toolUseId?: string): Promise<ToolResult> {
+  async callFromHarness(name: string, input: unknown, toolUseId?: string): Promise<ToolResult> {
     const id = toolUseId ?? `mcp_${randomUUID()}`;
     this.emit({
       type: 'run.block',
@@ -185,7 +188,12 @@ export class Run {
         input: input ?? {},
       },
     });
-    return this.callTool(id, name, input);
+    if (++this.harnessCalls === 1) this.harnessCallListener?.(true);
+    try {
+      return await this.callTool(id, name, input);
+    } finally {
+      if (--this.harnessCalls === 0) this.harnessCallListener?.(false);
+    }
   }
 
   private toolResult(toolUseId: string, result: ToolResult, durationMs: number): ToolResult {
@@ -246,6 +254,9 @@ export class Run {
     const bridge = this.deps.bridge;
     if (bridge && this.deps.adapter.kind === 'cli') {
       ctx.mcpConfigForCli = async () => (this.catalog.size > 0 ? bridge.register(this) : undefined);
+      ctx.onHarnessCall = (listener) => {
+        this.harnessCallListener = listener;
+      };
     }
     return ctx;
   }

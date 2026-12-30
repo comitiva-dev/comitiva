@@ -245,6 +245,7 @@ async function hangOrExit(t: Turn): Promise<number | undefined> {
   const exit = control(t.prompt, 'exit');
   if (exit !== undefined) return Number(exit);
   if (control(t.prompt, 'hang') !== undefined) {
+    setInterval(() => {}, 1000); // a pending promise alone does not keep Node running
     await new Promise(() => {}); // until killed
   }
   return undefined;

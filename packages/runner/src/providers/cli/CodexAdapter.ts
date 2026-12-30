@@ -1,6 +1,5 @@
 import { AppError, type CodexConfig, type Connection } from '@comitiva/contract';
-import { CliHarnessAdapter, type TurnSpec } from './CliHarnessAdapter.js';
-import { MCP_CALL_TIMEOUT_MS } from './ClaudeCodeAdapter.js';
+import { CliHarnessAdapter, MCP_CALL_TIMEOUT_MS, type TurnSpec } from './CliHarnessAdapter.js';
 import { CodexParser } from './parsers/codex.js';
 import { stderrSummary, type HarnessParser, type ParserOptions } from './parsers/types.js';
 import { runCommand } from './process.js';

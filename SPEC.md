@@ -179,9 +179,10 @@ Three columns, Slack style:
 | 7 | Polish and v0.1.0: attachments, search, export/import, i18n, packaging, auto-update | Release published |
 | 8 | Laravel hub in `comitiva-dev/hub`: auth, workspaces, sync of agents and conversations, Reverb, `RemoteBackend` in the desktop | Two desktops see the same conversation live |
 | 8b | Guidelines: Markdown blocks for every agent, agents with a tag, or agents that pick them, added to the system prompt after the role; import and export as `AGENTS.md` (Personal) | An agent's run gets the role and then exactly the guidelines that reach it, in order, after importing them from an `AGENTS.md` |
+| 8c | Agents asking agents (Personal, ADR 0021): each agent has a short description and a list of the agents it may ask; it asks one through a built-in tool, shown as `@Agent` in the chat, on its own or because the user mentioned it; the asked agent answers in a linked conversation with its own tools, approvals and usage; depth, cycle and call limits | An agent asks another agent and uses its answer, and the asked agent's approval shows up in the caller's conversation |
 | 9 | Web: same UI, built here and served by the hub, API and `http` MCP execution in the hub, team keys; desktop as workspace runner; workspace guidelines | A user without the desktop talks to a team API agent |
 | 10 | Usage policies: limits, concurrency, fallback and connection switching | Agent switches connection when it hits a limit |
-| 11 | Agents calling agents: mention `@Agent` or let an agent decide, and it asks another agent through a built-in tool; the called agent answers in a linked conversation with its own tools, approvals and usage; depth and cycle limits; each agent lists the agents it may call | An agent asks another agent and uses its answer, and the called agent's approval shows up in the caller's conversation |
+| 11 | Agents asking agents in a workspace: Phase 8c for shared agents, with linked conversations on the hub | A shared agent asks another shared agent, and every member sees both conversations live |
 | 12 | Agent contacts: share an agent as a link; the hub serves it as a remote MCP server with an A2A Agent Card, so another person's AI (Comitiva, Claude, ChatGPT) can talk to it; a token per contact, revocation, Phase 10 limits, no write tools by default, the owner sees the conversations | Another person's Comitiva adds the link as a tool server, and its agent gets an answer from the shared agent run by the hub |
 
 ### 7. Decisions
@@ -201,6 +202,8 @@ Resolved in Phase 6: prices ship with the runner as one versioned JSON, cost is 
 Resolved in Phase 8: the hub consumes the contract as a build-time copy of its JSON Schemas at a pinned `contract-v*` tag, with a drift check, not a Composer path repository (ADR 0016); the hub is the source of truth for workspaces with no offline merge, desktops execute turns with their own connections and publish them under a run lock and a lease, and only the executing member answers approvals (ADR 0017).
 
 Resolved after v0.2.0: guidelines are named Markdown blocks with a scope (every agent, agents with a tag, or agents that pick them); the shell resolves which reach an agent and the runner appends them to the system prompt after the role; they move in and out as an `AGENTS.md`, and stay Personal until workspaces get their own in Phase 9 (ADR 0020).
+
+Resolved after v0.3.0: agents ask other agents through a built-in tool shown as `@Agent`, only those on their own list; the asked agent answers in a linked conversation under the stricter of the two permission policies, and only its answer goes back; Personal first, workspaces in Phase 11 (ADR 0021).
 
 Resolved after v0.1.0: the hub lives in its own repository as an AGPL-3.0 community edition with a CLA; a private Laravel package adds billing and the other enterprise features for the official hosted hub at `app.comitiva.dev`; the contract and the web UI stay in this repository, and the hub pins their releases (ADR 0015). The hub is licensed under Apache-2.0 like this repository, with no CLA, so anyone can build an enterprise layer on its extension points (ADR 0018).
 

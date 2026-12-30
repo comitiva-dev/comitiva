@@ -24,3 +24,4 @@ One file per decision that affects more than one package. Format: context, decis
 | [0018](0018-hub-under-apache.md) | The hub under Apache-2.0, contributions inbound = outbound, no CLA | Accepted |
 | [0019](0019-signing-publishers.md) | Windows signed through the SignPath Foundation, macOS with an individual Developer ID; no company in the installers | Accepted |
 | [0020](0020-guidelines.md) | Guidelines: named Markdown blocks that reach every agent, agents with a tag, or agents that pick them; the runner appends them to the system prompt; AGENTS.md in and out | Accepted |
+| [0021](0021-agents-asking-agents.md) | Agents asking agents: a built-in tool shown as a mention, a linked conversation per asked agent, only the answer comes back; explicit lists, the stricter policy wins; Personal first | Accepted |

@@ -44,12 +44,17 @@ export interface CliHarnessOptions {
   env?: NodeJS.ProcessEnv;
   /** Extra install dirs to search (tests). Default: `defaultInstallDirs()`. */
   searchDirs?: string[];
-  /** A turn ends with `timeout` after this long without output. Default 10 min. */
+  /**
+   * A turn ends with `timeout` after this long without output. Default 10 min.
+   * While a tool call is open the limit is this plus `MCP_CALL_TIMEOUT_MS`.
+   */
   idleTimeoutMs?: number;
   /** Deadline for the test prompt. Default 90 s (CLI cold starts are slow). */
   probeTimeoutMs?: number;
 }
 
+/** How long a harness waits for one MCP call: it may be waiting for the user's approval. */
+export const MCP_CALL_TIMEOUT_MS = 30 * 60_000;
 const VERSION_TIMEOUT_MS = 10_000;
 
 /**
@@ -195,6 +200,7 @@ export abstract class CliHarnessAdapter implements ProviderAdapter {
     const bin = await this.locate(config.binaryPath);
     await mkdir(cwd, { recursive: true });
     const mcp = await ctx.mcpConfigForCli?.();
+    const idleTimeoutMs = this.options.idleTimeoutMs ?? 10 * 60_000;
     const idPrefix = `${Date.now().toString(36)}_`;
 
     try {
@@ -214,8 +220,11 @@ export abstract class CliHarnessAdapter implements ProviderAdapter {
           env: { ...this.env(), ...this.turnEnv(spec) },
           stdin: buildPrompt(input.messages, resume !== undefined, this.label),
           signal,
-          idleTimeoutMs: this.options.idleTimeoutMs ?? 10 * 60_000,
+          idleTimeoutMs,
+          // Longer than the harness's own limit, so it gives up on the call first.
+          toolCallTimeoutMs: MCP_CALL_TIMEOUT_MS + idleTimeoutMs,
         });
+        ctx.onHarnessCall?.((open) => proc.setToolCallOpen(open));
         let yielded = false;
         try {
           for await (const line of proc.lines) {

@@ -59,6 +59,20 @@ describe('spawnHarness', () => {
     expect((await proc.exited).signal).toBe('SIGTERM');
   });
 
+  it('allows a longer silence while a tool call is open, but not forever', async () => {
+    const bin = script('waiting', `console.log('{}');setInterval(()=>{},1000)`);
+    const started = Date.now();
+    const proc = spawnHarness(bin, [], {
+      cwd: dir,
+      env: process.env,
+      idleTimeoutMs: 200,
+      toolCallTimeoutMs: 900,
+    });
+    proc.setToolCallOpen(true);
+    await expect(collect(proc.lines)).rejects.toMatchObject({ code: 'timeout' });
+    expect(Date.now() - started).toBeGreaterThanOrEqual(890);
+  });
+
   it('abort kills the whole process group, grandchildren included', async () => {
     const trace = join(dir, 'trace.jsonl');
     const controller = new AbortController();

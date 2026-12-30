@@ -19,6 +19,12 @@ export interface HarnessProcess {
   exited: Promise<HarnessExit>;
   /** The last few KB of stderr (can contain content: log it at debug only). */
   stderrTail(): string;
+  /**
+   * While one of the harness's tool calls is open, silence is expected (the
+   * call may wait for the user): `toolCallTimeoutMs` applies instead of
+   * `idleTimeoutMs`. Either way the clock restarts at each change.
+   */
+  setToolCallOpen(open: boolean): void;
   /** SIGTERM to the process group, SIGKILL after a grace period. Idempotent. */
   kill(): void;
   readonly pid: number | undefined;
@@ -32,6 +38,8 @@ export interface SpawnHarnessOptions {
   signal?: AbortSignal;
   /** Ends the process with `timeout` after this long without stdout. */
   idleTimeoutMs?: number;
+  /** The same limit while a tool call is open. Default: `idleTimeoutMs`. */
+  toolCallTimeoutMs?: number;
   /** Time between SIGTERM and SIGKILL. */
   killGraceMs?: number;
 }
@@ -130,13 +138,17 @@ export function spawnHarness(
   });
 
   let idle: NodeJS.Timeout | undefined;
+  let toolCallOpen = false;
+  const idleLimit = () =>
+    toolCallOpen ? (opts.toolCallTimeoutMs ?? opts.idleTimeoutMs) : opts.idleTimeoutMs;
   const armIdle = () => {
-    if (!opts.idleTimeoutMs) return;
     if (idle) clearTimeout(idle);
+    const limit = idleLimit();
+    if (!limit || ended || exitInfo) return;
     idle = setTimeout(() => {
       timedOut = true;
       kill();
-    }, opts.idleTimeoutMs);
+    }, limit);
     idle.unref();
   };
   armIdle();
@@ -166,7 +178,7 @@ export function spawnHarness(
       await new Promise<void>((r) => (waiter = r));
     }
     if (timedOut) {
-      throw new AppError('timeout', `No output from ${bin} for ${opts.idleTimeoutMs} ms`, {
+      throw new AppError('timeout', `No output from ${bin} for ${idleLimit()} ms`, {
         retryable: true,
       });
     }
@@ -176,6 +188,10 @@ export function spawnHarness(
     lines: lines(),
     exited,
     stderrTail: () => stderr,
+    setToolCallOpen: (open) => {
+      toolCallOpen = open;
+      armIdle();
+    },
     kill,
     get pid() {
       return child.pid;

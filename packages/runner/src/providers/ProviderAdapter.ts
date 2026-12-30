@@ -52,6 +52,12 @@ export interface RunContext {
    * calls `cleanup()` when the turn ends.
    */
   mcpConfigForCli?(): Promise<CliMcpConfig | undefined>;
+  /**
+   * CLI harnesses: told when the harness starts waiting for tool calls (the
+   * first one opens) and when it stops (the last one is answered). It may
+   * print nothing in between. One listener; a new one replaces it.
+   */
+  onHarnessCall?(listener: (open: boolean) => void): void;
   log(level: 'debug' | 'info' | 'warn', msg: string): void;
 }
 
